@@ -74,14 +74,27 @@ app.use(helmet());
 
 // CORS configuration
 app.use(cors({
-  origin: ['https://clienteleinstitute.com', 'http://localhost:5173'], // ✅ specify your frontend domain
+  origin: [
+    'https://clienteleinstitute.com',
+    'https://www.clienteleinstitute.com',
+    'http://localhost:5173',
+  ],
   credentials: true // ✅ allow cookies/auth headers
 }));
 
 // Note: File uploads are handled by Cloudinary, no local storage needed
 
-// Connect to database
-connectDB();
+app.use(async (req, res, next) => {
+  try {
+    await connectDB();
+    next();
+  } catch (error) {
+    res.status(503).json({
+      success: false,
+      message: 'Database connection failed',
+    });
+  }
+});
 
 // Routes
 app.use('/api/auth', authRoutes);
@@ -151,8 +164,9 @@ const getNetworkIP = () => {
   return 'localhost';
 };
 
-// Connect to MongoDB then start server
-connectDB().then(() => {
+const isVercel = process.env.VERCEL === '1';
+
+if (!isVercel) {
   app.listen(PORT, '0.0.0.0', () => {
     const networkIP = getNetworkIP();
     console.log(`\n🎓 Student LMS API Server`);
@@ -161,6 +175,6 @@ connectDB().then(() => {
     console.log(`📱 Frontend URL: ${process.env.FRONTEND_URL}`);
     console.log(`🌍 Environment : ${process.env.NODE_ENV || 'development'}\n`);
   });
-});
+}
 
 export default app;
