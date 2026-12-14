@@ -73,13 +73,29 @@ app.use(express.urlencoded({ extended: true, limit: '100mb' }));
 app.use(helmet());
 
 // CORS configuration
+const allowedOrigins = new Set([
+  'https://clienteleinstitute.com',
+  'https://www.clienteleinstitute.com',
+  'https://clientele-institute.vercel.app',
+  'http://localhost:5173',
+]);
+
+const isAllowedOrigin = (origin) => {
+  if (!origin) return true;
+  if (allowedOrigins.has(origin)) return true;
+  // Vercel preview deployments for the frontend project
+  return /^https:\/\/clientele-institute[a-z0-9-]*\.vercel\.app$/i.test(origin);
+};
+
 app.use(cors({
-  origin: [
-    'https://clienteleinstitute.com',
-    'https://www.clienteleinstitute.com',
-    'http://localhost:5173',
-  ],
-  credentials: true // ✅ allow cookies/auth headers
+  origin: (origin, callback) => {
+    if (isAllowedOrigin(origin)) {
+      callback(null, origin || true);
+    } else {
+      callback(null, false);
+    }
+  },
+  credentials: true,
 }));
 
 // Note: File uploads are handled by Cloudinary, no local storage needed
